@@ -66,3 +66,18 @@ The current `test/widget_test.dart` is still the default Flutter counter test. I
 - Add image assets and persistent pet, clinic, and report images.
 - Add routing, localization, and configuration support for environments such as development and production.
 - Run `flutter analyze` and add CI for formatting, analysis, tests, and builds.
+## Planned Backend: Supabase
+
+PawCare plans to use [Supabase](https://supabase.com/) for its PostgreSQL database, authentication, and file storage. The current screens use sample or local UI data; Supabase is not integrated yet.
+
+Planned uses:
+
+- **Authentication and profiles:** sign-up, sign-in, password recovery, and user profile data for pet owners and clinic owners.
+- **Pets and health records:** pet details, vaccination history, appointments, and medical-record metadata.
+- **Clinics:** clinic listings, contact details, services, and opening hours, used by clinic profiles and “Care near you.”
+- **Appointments:** persist booking requests and let clinic owners update their status.
+- **Lost-and-found reports:** save report details and store associated pet photos in Supabase Storage.
+
+Database access should be implemented through a separate data/service layer rather than directly in UI widgets. Enable Row Level Security (RLS) and add policies so users can access only the data they are authorized to see or change. Clinic-owner permissions must be verified securely; a role selected in the app must not by itself grant access to clinic management data.
+
+The nearby map and location features will also require a location/maps provider; Supabase can store clinic locations but does not provide the map UI itself.
