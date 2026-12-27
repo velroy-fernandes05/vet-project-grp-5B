@@ -1,12 +1,7 @@
-
-import 'package:flutter_application_1/widgets/owner_bottom_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/app_colors.dart';
 
-import '../home/home_dashboard_screen.dart';
-import '../pets/pet_profile_screen.dart';
-import '../appointments/book_appointment_screen.dart';
-import '../profile/my_profile_screen.dart';
+import '../../widgets/owner_bottom_navigation.dart';
 
 class CareNearYouScreen extends StatefulWidget {
   const CareNearYouScreen({super.key});
@@ -69,33 +64,6 @@ class _CareNearYouScreenState extends State<CareNearYouScreen> {
     }).toList();
   }
 
-  void _onNavigationTap(int index) {
-    Widget? screen;
-
-    switch (index) {
-      case 0:
-        screen = const HomeDashboardScreen();
-        break;
-      case 1:
-        screen = const PetProfileScreen();
-        break;
-      case 2:
-        screen = const BookAppointmentScreen();
-        break;
-      case 3:
-        return;
-      case 4:
-        screen = const MyProfileScreen();
-        break;
-    }
-
-    if (screen != null) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => screen!),
-      );
-    }
-  }
 
   Widget _filterButton(String filter) {
     final selected = selectedFilter == filter;
@@ -366,11 +334,10 @@ class _CareNearYouScreenState extends State<CareNearYouScreen> {
           ],
         ),
       ),
-
-      bottomNavigationBar: OwnerBottomNavigation(
+      bottomNavigationBar: const OwnerBottomNavigation(
         currentIndex: 3,
-        onTap: _onNavigationTap,
       ),
+     
     );
   }
 }

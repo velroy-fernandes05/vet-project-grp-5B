@@ -96,30 +96,6 @@ class _BusinessProfileScreenState
     );
   }
 
-
-  void _saveProfile() {
-    if (businessNameController.text.trim().isEmpty ||
-        phoneController.text.trim().isEmpty ||
-        emailController.text.trim().isEmpty ||
-        addressController.text.trim().isEmpty ||
-        aboutController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please complete all profile fields.'),
-        ),
-      );
-      return;
-    }
-
-    FocusScope.of(context).unfocus();
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Business profile saved successfully!'),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -260,7 +236,27 @@ class _BusinessProfileScreenState
                       width: double.infinity,
                       height: 46,
                       child: ElevatedButton(
-                        onPressed: _saveProfile,
+                        onPressed: () {
+                          if (businessNameController.text.trim().isEmpty ||
+                              phoneController.text.trim().isEmpty ||
+                              emailController.text.trim().isEmpty ||
+                              addressController.text.trim().isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Please fill in all required fields.'),
+                              ),
+                            );
+                            return;
+                          }
+
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Clinic profile saved successfully!'),
+                            ),
+                          );
+
+                          Navigator.pop(context);
+                        },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF367A5B),
                           foregroundColor: Colors.white,
@@ -270,7 +266,7 @@ class _BusinessProfileScreenState
                           ),
                         ),
                         child: const Text(
-                          'Save profile',
+                          'Save clinic profile',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'sign_up_screen.dart';
 import '../../core/app_colors.dart';
 import '../clinic/clinic_navigation_screen.dart';
+import 'forgot_password_screen.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -225,11 +226,10 @@ class _SignInScreenState extends State<SignInScreen> {
                     alignment: Alignment.centerRight,
                     child: TextButton(
                       onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Password recovery will be implemented later.',
-                            ),
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const ForgotPasswordScreen(),
                           ),
                         );
                       },

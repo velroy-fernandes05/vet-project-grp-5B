@@ -1,25 +1,25 @@
 
 import 'package:material_ui/material_ui.dart';
 import '../../core/app_colors.dart';
-
 import '../../widgets/owner_bottom_navigation.dart';
-
-import '../home/home_dashboard_screen.dart';
-import '../pets/pet_profile_screen.dart';
-import '../explore/care_near_you_screen.dart';
-import '../profile/my_profile_screen.dart';
+import '../pets/add_pet_screen.dart';
 import 'appointment_confirmation_screen.dart';
 
 class BookAppointmentScreen extends StatefulWidget {
   const BookAppointmentScreen({super.key});
 
   @override
-  State<BookAppointmentScreen> createState() => _BookAppointmentScreenState();
+  State<BookAppointmentScreen> createState() =>
+      _BookAppointmentScreenState();
 }
 
-class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
+class _BookAppointmentScreenState
+    extends State<BookAppointmentScreen> {
+
   String selectedDate = 'Wed 14';
   String selectedTime = '10:30 AM';
+
+  Pet? selectedPet;
 
   final TextEditingController reasonController =
       TextEditingController(text: 'General check-up');
@@ -40,41 +40,20 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+
+    if (Pet.pets.isNotEmpty) {
+      selectedPet = Pet.pets.first;
+    }
+  }
+
+  @override
   void dispose() {
     reasonController.dispose();
     super.dispose();
   }
 
-  void _onNavigationTap(int index) {
-    Widget? screen;
-
-    switch (index) {
-      case 0:
-        screen = const HomeDashboardScreen();
-        break;
-      case 1:
-        screen = const PetProfileScreen();
-        break;
-      case 2:
-        return;
-      case 3:
-        screen = const CareNearYouScreen();
-        break;
-      case 4:
-        screen = const MyProfileScreen();
-        break;
-    }
-
-    if (screen != null) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => screen!),
-      );
-    }
-  }
-
-
-  // Section heading
   Widget sectionLabel(String text) {
     return Text(
       text,
@@ -86,15 +65,12 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     );
   }
 
-  // Date selection
   Widget dateOption(String date) {
     final selected = selectedDate == date;
 
     return GestureDetector(
       onTap: () {
-        setState(() {
-          selectedDate = date;
-        });
+        setState(() => selectedDate = date);
       },
       child: Container(
         width: 60,
@@ -103,9 +79,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
           vertical: 8,
         ),
         decoration: BoxDecoration(
-          color: selected
-              ? AppColors.button
-              : Colors.white,
+          color: selected ? AppColors.button : Colors.white,
           border: Border.all(
             color: const Color(0xFFE7EAE5),
           ),
@@ -126,15 +100,12 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     );
   }
 
-  // Time selection
   Widget timeOption(String time) {
     final selected = selectedTime == time;
 
     return GestureDetector(
       onTap: () {
-        setState(() {
-          selectedTime = time;
-        });
+        setState(() => selectedTime = time);
       },
       child: Container(
         width: 160,
@@ -165,8 +136,58 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     );
   }
 
-  // Confirm appointment
+  Widget petSelector() {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 3,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(
+          color: const Color(0xFFE7EAE5),
+        ),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<Pet>(
+          value: selectedPet,
+          isExpanded: true,
+          hint: const Text('Choose your pet'),
+          icon: const Icon(
+            Icons.keyboard_arrow_down,
+            color: Color(0xFF367A5B),
+          ),
+          items: Pet.pets.map((pet) {
+            return DropdownMenuItem<Pet>(
+              value: pet,
+              child: Text(
+                '${pet.name} · ${pet.animalType}',
+                style: const TextStyle(
+                  color: Color(0xFF26352D),
+                  fontSize: 12,
+                ),
+              ),
+            );
+          }).toList(),
+          onChanged: (pet) {
+            setState(() => selectedPet = pet);
+          },
+        ),
+      ),
+    );
+  }
+
   void _confirmAppointment() {
+    if (selectedPet == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please add and select a pet first.'),
+        ),
+      );
+      return;
+    }
+
     if (reasonController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -183,6 +204,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
           selectedDate: selectedDate,
           selectedTime: selectedTime,
           reason: reasonController.text.trim(),
+          pet: selectedPet!,
         ),
       ),
     );
@@ -192,7 +214,6 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-
       body: SafeArea(
         child: Column(
           children: [
@@ -204,7 +225,6 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Screen heading
                     const Text(
                       'VETERINARY CARE',
                       style: TextStyle(
@@ -249,8 +269,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'Greenwood Animal Clinic',
@@ -283,19 +302,25 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
 
                     const SizedBox(height: 18),
 
+                    // Pet selection
+                    sectionLabel('SELECT YOUR PET'),
+
+                    const SizedBox(height: 10),
+
+                    petSelector(),
+
+                    const SizedBox(height: 18),
+
                     sectionLabel('CHOOSE A DATE'),
 
                     const SizedBox(height: 10),
 
-                    // Date selection
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: dates.map((date) {
                           return Padding(
-                            padding: const EdgeInsets.only(
-                              right: 6,
-                            ),
+                            padding: const EdgeInsets.only(right: 6),
                             child: dateOption(date),
                           );
                         }).toList(),
@@ -308,15 +333,12 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
 
                     const SizedBox(height: 10),
 
-                    // Time selection
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: times.map((time) {
                           return Padding(
-                            padding: const EdgeInsets.only(
-                              right: 8,
-                            ),
+                            padding: const EdgeInsets.only(right: 8),
                             child: timeOption(time),
                           );
                         }).toList(),
@@ -325,7 +347,6 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
 
                     const SizedBox(height: 18),
 
-                    // Reason for visit
                     const Text(
                       'REASON FOR VISIT',
                       style: TextStyle(
@@ -346,21 +367,18 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                       decoration: InputDecoration(
                         filled: true,
                         fillColor: Colors.white,
-                        contentPadding:
-                            const EdgeInsets.symmetric(
+                        contentPadding: const EdgeInsets.symmetric(
                           horizontal: 11,
                           vertical: 11,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(10),
                           borderSide: const BorderSide(
                             color: Color(0xFFE7EAE5),
                           ),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(10),
                           borderSide: const BorderSide(
                             color: Color(0xFFE7EAE5),
                           ),
@@ -370,7 +388,6 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
 
                     const SizedBox(height: 14),
 
-                    // Confirm button
                     SizedBox(
                       width: double.infinity,
                       height: 43,
@@ -381,8 +398,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                           foregroundColor: Colors.white,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
                         child: const Text(
@@ -401,9 +417,8 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: OwnerBottomNavigation(
+      bottomNavigationBar: const OwnerBottomNavigation(
         currentIndex: 2,
-        onTap: _onNavigationTap,
       ),
     );
   }
