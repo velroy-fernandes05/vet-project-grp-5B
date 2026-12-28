@@ -9,7 +9,8 @@ import '../appointments/book_appointment_screen.dart';
 import '../appointments/appointment_confirmation_screen.dart';
 import '../explore/care_near_you_screen.dart';
 import '../community/lost_found_report_screen.dart';
-import '../profile/my_profile_screen.dart';
+
+import '../pets/add_pet_screen.dart';
 
 class HomeDashboardScreen extends StatefulWidget {
   const HomeDashboardScreen({super.key});
@@ -20,7 +21,6 @@ class HomeDashboardScreen extends StatefulWidget {
 }
 
 class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
-  int _selectedIndex = 0;
 
   void _openScreen(Widget screen) {
     Navigator.push(
@@ -96,29 +96,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     );
   }
 
-  void _onNavigationTap(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
-
-    switch (index) {
-      case 0:
-        // Already on Home
-        break;
-      case 1:
-        _openScreen(const PetProfileScreen());
-        break;
-      case 2:
-        _openScreen(const BookAppointmentScreen());
-        break;
-      case 3:
-        _openScreen(const CareNearYouScreen());
-        break;
-      case 4:
-        _openScreen(const MyProfileScreen());
-        break;
-    }
-  }
+  
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +133,18 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 title: 'Milo · Golden Retriever',
                 subtitle: '2 years old · Your pet is looking healthy',
                 footer: 'NEXT VACCINE · DUE IN 12 DAYS',
-                onTap: () => _openScreen(const PetProfileScreen()),
+                onTap: () => _openScreen(
+                  PetProfileScreen(
+                    pet: const Pet(
+                      name: 'Milo',
+                      animalType: 'Dog',
+                      breed: 'Golden Retriever',
+                      gender: 'Male',
+                      dateOfBirth: '14/3/2024',
+                      weight: '28 kg',
+                    ),
+                  ),
+                ),
               ),
 
               const SizedBox(height: 20),
@@ -193,10 +182,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 subtitle: 'Greenwood Animal Clinic · Friday, 10:30 AM',
                 footer: 'CONFIRMED',
                 onTap: () => _openScreen(
-                  const AppointmentConfirmationScreen(
+                  AppointmentConfirmationScreen(
                     selectedDate: 'Wed 14',
                     selectedTime: '10:30 AM',
                     reason: 'General check-up',
+                    pet: Pet.pets.first,
                   ),
                 ),
               ),
@@ -205,9 +195,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         ),
       ),
 
-      bottomNavigationBar: OwnerBottomNavigation(
-        currentIndex: _selectedIndex,
-        onTap: _onNavigationTap,
+      bottomNavigationBar: const OwnerBottomNavigation(
+        currentIndex: 0,
       ),
     );
   }

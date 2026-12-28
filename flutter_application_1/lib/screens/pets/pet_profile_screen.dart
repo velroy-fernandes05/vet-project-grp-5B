@@ -2,14 +2,16 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/app_colors.dart';
 import '../../widgets/owner_bottom_navigation.dart';
+import 'add_pet_screen.dart';
 
-import '../home/home_dashboard_screen.dart';
-import '../appointments/book_appointment_screen.dart';
-import '../explore/care_near_you_screen.dart';
-import '../profile/my_profile_screen.dart';
+import '../health/medical_records_screen.dart';
+import '../health/vaccination_history_screen.dart';
+import '../pets/pet_appointments_screen.dart';
 
 class PetProfileScreen extends StatelessWidget {
-  const PetProfileScreen({super.key});
+  final Pet pet;
+
+  const PetProfileScreen({super.key, required this.pet});
 
   Widget _detailField(String label, String value) {
     return Column(
@@ -26,19 +28,14 @@ class PetProfileScreen extends StatelessWidget {
         const SizedBox(height: 4),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 11,
-            vertical: 12,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 12),
           decoration: BoxDecoration(
             color: Colors.white,
-            border: Border.all(
-              color: const Color(0xFFE7EAE5),
-            ),
+            border: Border.all(color: const Color(0xFFE7EAE5)),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Text(
-            value,
+            value.isEmpty ? 'Not provided' : value,
             style: const TextStyle(
               color: Color(0xFF26352D),
               fontSize: 12,
@@ -49,22 +46,22 @@ class PetProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _recordCard(BuildContext context, String title, String subtitle) {
+  
+Widget _recordCard(
+    BuildContext context,
+    String title,
+    String subtitle,
+    VoidCallback onTap,
+  ) {
     return InkWell(
-      onTap: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$title details coming soon.')),
-        );
-      },
+      onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: Colors.white,
-          border: Border.all(
-            color: const Color(0xFFE7EAE5),
-          ),
+          border: Border.all(color: const Color(0xFFE7EAE5)),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
@@ -92,39 +89,16 @@ class PetProfileScreen extends StatelessWidget {
     );
   }
 
-  void _navigate(BuildContext context, int index) {
-    Widget? screen;
-
-    switch (index) {
-      case 0:
-        screen = const HomeDashboardScreen();
-        break;
-      case 1:
-        return;
-      case 2:
-        screen = const BookAppointmentScreen();
-        break;
-      case 3:
-        screen = const CareNearYouScreen();
-        break;
-      case 4:
-        screen = const MyProfileScreen();
-        break;
-    }
-
-    if (screen != null) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => screen!),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        foregroundColor: const Color(0xFF24543F),
+        title: const Text('Pet Profile'),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
@@ -140,17 +114,15 @@ class PetProfileScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-
-              const Text(
-                "Milo's profile",
-                style: TextStyle(
+              Text(
+                "${pet.name}'s profile",
+                style: const TextStyle(
                   color: Color(0xFF26352D),
                   fontSize: 23,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 4),
-
               const Text(
                 "Your pet's details and health history.",
                 style: TextStyle(
@@ -158,7 +130,6 @@ class PetProfileScreen extends StatelessWidget {
                   fontSize: 11,
                 ),
               ),
-
               const SizedBox(height: 18),
 
               Container(
@@ -166,53 +137,44 @@ class PetProfileScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  border: Border.all(
-                    color: const Color(0xFFE7EAE5),
-                  ),
+                  border: Border.all(color: const Color(0xFFE7EAE5)),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Milo',
-                      style: TextStyle(
+                      pet.name,
+                      style: const TextStyle(
                         color: Color(0xFF26352D),
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    SizedBox(height: 5),
+                    const SizedBox(height: 5),
                     Text(
-                      'Golden Retriever · 2 years old',
-                      style: TextStyle(
+                      '${pet.breed.isEmpty ? pet.animalType : pet.breed} · ${pet.gender}',
+                      style: const TextStyle(
                         color: Color(0xFF89948D),
                         fontSize: 11,
-                      ),
-                    ),
-                    SizedBox(height: 5),
-                    Text(
-                      'HEALTHY',
-                      style: TextStyle(
-                        color: Color(0xFF367A5B),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
               ),
-
               const SizedBox(height: 16),
 
-              _detailField('BREED', 'Golden Retriever'),
+              _detailField('ANIMAL TYPE', pet.animalType),
               const SizedBox(height: 12),
-              _detailField('DATE OF BIRTH', '14 March 2024'),
+              _detailField('BREED', pet.breed),
               const SizedBox(height: 12),
-              _detailField('WEIGHT', '28 kg'),
+              _detailField('GENDER', pet.gender),
+              const SizedBox(height: 12),
+              _detailField('DATE OF BIRTH', pet.dateOfBirth),
+              const SizedBox(height: 12),
+              _detailField('WEIGHT', pet.weight),
 
               const SizedBox(height: 18),
-
               const Text(
                 'HEALTH & RECORDS',
                 style: TextStyle(
@@ -221,37 +183,58 @@ class PetProfileScreen extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-
               const SizedBox(height: 12),
 
               _recordCard(
                 context,
                 'Vaccinations',
-                'Next vaccine due in 12 days',
+                'View vaccination history',
+                () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => VaccinationHistoryScreen(pet: pet),
+                    ),
+                  );
+                },
               ),
+
               const SizedBox(height: 10),
 
               _recordCard(
                 context,
                 'Appointments',
-                '2 upcoming · 4 completed',
+                'View upcoming and completed appointments',
+                () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => PetAppointmentsScreen(pet: pet),
+                    ),
+                  );
+                },
               ),
+
               const SizedBox(height: 10),
 
               _recordCard(
                 context,
                 'Medical records',
-                '3 documents saved',
+                'View saved medical documents',
+                () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => MedicalRecordsScreen(pet: pet),
+                    ),
+                  );
+                },
               ),
             ],
           ),
         ),
       ),
-
-      bottomNavigationBar: OwnerBottomNavigation(
-        currentIndex: 1,
-        onTap: (index) => _navigate(context, index),
-      ),
+      bottomNavigationBar: const OwnerBottomNavigation(currentIndex: 1),
     );
   }
 }

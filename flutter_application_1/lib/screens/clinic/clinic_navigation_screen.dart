@@ -72,6 +72,7 @@ class _ClinicNavigationScreenState
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: List.generate(5, (index) {
               final selected = selectedIndex == index;
+
               final color = selected
                   ? const Color(0xFF367A5B)
                   : AppColors.secondaryText;

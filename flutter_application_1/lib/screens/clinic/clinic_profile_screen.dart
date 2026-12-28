@@ -2,6 +2,8 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/app_colors.dart';
 
+import 'edit_clinic_profile_screen.dart';
+
 class ClinicProfileScreen extends StatelessWidget {
   const ClinicProfileScreen({super.key});
 
@@ -228,9 +230,11 @@ class ClinicProfileScreen extends StatelessWidget {
                       height: 46,
                       child: ElevatedButton(
                         onPressed: () {
-                          _showMessage(
+                          Navigator.push(
                             context,
-                            'Business profile editing will be connected later.',
+                            MaterialPageRoute(
+                              builder: (context) => const BusinessProfileScreen(),
+                            ),
                           );
                         },
                         style: ElevatedButton.styleFrom(
@@ -244,7 +248,7 @@ class ClinicProfileScreen extends StatelessWidget {
                           ),
                         ),
                         child: const Text(
-                          'Edit business profile',
+                          'Edit Clinic profile',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,

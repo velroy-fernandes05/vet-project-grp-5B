@@ -2,6 +2,9 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/app_colors.dart';
 
+import 'clinic_appointment_store.dart';
+import 'clinic_appointments_screen.dart';
+
 class AppointmentRequestsScreen extends StatefulWidget {
   const AppointmentRequestsScreen({super.key});
 
@@ -14,29 +17,8 @@ class _AppointmentRequestsScreenState
     extends State<AppointmentRequestsScreen> {
   String selectedFilter = 'All';
 
-  final List<Map<String, String>> appointments = [
-    {
-      'pet': 'Milo',
-      'owner': 'Alex Morgan',
-      'time': 'Today · 10:30 AM',
-      'reason': 'General check-up',
-      'status': 'Pending',
-    },
-    {
-      'pet': 'Luna',
-      'owner': "Sarah D'Souza",
-      'time': 'Today · 12:00 PM',
-      'reason': 'Vaccination',
-      'status': 'Pending',
-    },
-    {
-      'pet': 'Bruno',
-      'owner': 'Rohan Naik',
-      'time': 'Tomorrow · 09:00 AM',
-      'reason': 'Skin concern',
-      'status': 'Pending',
-    },
-  ];
+  List<Map<String, String>> get appointments =>
+    ClinicAppointmentStore.appointments;
 
   List<Map<String, String>> get filteredAppointments {
     if (selectedFilter == 'All') {
@@ -49,19 +31,16 @@ class _AppointmentRequestsScreenState
         .toList();
   }
 
-  void updateStatus(
-    Map<String, String> appointment,
-    String status,
-  ) {
+  void updateStatus(Map<String, String> appointment, String status) {
     setState(() {
       appointment['status'] = status;
     });
 
+    ClinicAppointmentStore.notifyChanged();
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          '${appointment['pet']} appointment $status.',
-        ),
+        content: Text('${appointment['pet']} appointment marked $status.'),
       ),
     );
   }
@@ -295,7 +274,34 @@ class _AppointmentRequestsScreenState
                       ],
                     ),
 
+                    const SizedBox(height: 12),
+
+                    SizedBox(
+                      width: double.infinity,
+                      height: 42,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ClinicAppointmentsScreen(),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.calendar_month_outlined),
+                        label: const Text('View clinic appointments'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.button,
+                          side: const BorderSide(color: AppColors.button),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    ),
+
                     const SizedBox(height: 13),
+
 
                     // Appointment list
                     ...filteredAppointments.map(

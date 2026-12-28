@@ -1,19 +1,22 @@
-
+import '../pets/add_pet_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/app_colors.dart';
 
 import '../home/home_dashboard_screen.dart';
 
+
 class AppointmentConfirmationScreen extends StatelessWidget {
   final String selectedDate;
   final String selectedTime;
   final String reason;
+  final Pet pet;
 
   const AppointmentConfirmationScreen({
     super.key,
     required this.selectedDate,
     required this.selectedTime,
     required this.reason,
+    required this.pet,
   });
 
   Widget _bookingCard(String title, String value) {
@@ -160,7 +163,7 @@ class AppointmentConfirmationScreen extends StatelessWidget {
 
               _bookingCard(
                 'Pet',
-                'Milo · Golden Retriever',
+                '${pet.name} · ${pet.breed}',
               ),
 
               const SizedBox(height: 10),
@@ -212,6 +215,7 @@ class AppointmentConfirmationScreen extends StatelessWidget {
           ),
         ),
       ),
+      
     );
   }
 }
