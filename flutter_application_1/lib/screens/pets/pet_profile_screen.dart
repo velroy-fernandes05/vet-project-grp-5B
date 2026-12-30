@@ -1,12 +1,11 @@
-
 import 'package:material_ui/material_ui.dart';
 import '../../core/app_colors.dart';
+import '../../models/pet.dart';
+import '../../services/pet_service.dart';
 import '../../widgets/owner_bottom_navigation.dart';
-import 'add_pet_screen.dart';
-
 import '../health/medical_records_screen.dart';
 import '../health/vaccination_history_screen.dart';
-import '../pets/pet_appointments_screen.dart';
+import 'pet_appointments_screen.dart';
 
 class PetProfileScreen extends StatelessWidget {
   final Pet pet;
@@ -36,18 +35,14 @@ class PetProfileScreen extends StatelessWidget {
           ),
           child: Text(
             value.isEmpty ? 'Not provided' : value,
-            style: const TextStyle(
-              color: Color(0xFF26352D),
-              fontSize: 12,
-            ),
+            style: const TextStyle(color: Color(0xFF26352D), fontSize: 12),
           ),
         ),
       ],
     );
   }
 
-  
-Widget _recordCard(
+  Widget _recordCard(
     BuildContext context,
     String title,
     String subtitle,
@@ -78,15 +73,40 @@ Widget _recordCard(
             const SizedBox(height: 5),
             Text(
               subtitle,
-              style: const TextStyle(
-                color: Color(0xFF89948D),
-                fontSize: 11,
-              ),
+              style: const TextStyle(color: Color(0xFF89948D), fontSize: 11),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _deletePet(BuildContext context) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.background,
+        title: Text('Remove ${pet.name}?'),
+        content: const Text(
+          'This will permanently remove this pet profile and its records.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true && pet.id > 0) {
+      await PetService().deletePet(pet.id);
+      if (context.mounted) Navigator.pop(context);
+    }
   }
 
   @override
@@ -98,6 +118,14 @@ Widget _recordCard(
         elevation: 0,
         foregroundColor: const Color(0xFF24543F),
         title: const Text('Pet Profile'),
+        actions: [
+          if (pet.id > 0)
+            IconButton(
+              tooltip: 'Delete pet',
+              onPressed: () => _deletePet(context),
+              icon: const Icon(Icons.delete_outline, color: Color(0xFFD96B52)),
+            ),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -125,10 +153,7 @@ Widget _recordCard(
               const SizedBox(height: 4),
               const Text(
                 "Your pet's details and health history.",
-                style: TextStyle(
-                  color: Color(0xFF89948D),
-                  fontSize: 11,
-                ),
+                style: TextStyle(color: Color(0xFF89948D), fontSize: 11),
               ),
               const SizedBox(height: 18),
 
@@ -170,9 +195,9 @@ Widget _recordCard(
               const SizedBox(height: 12),
               _detailField('GENDER', pet.gender),
               const SizedBox(height: 12),
-              _detailField('DATE OF BIRTH', pet.dateOfBirth),
+              _detailField('DATE OF BIRTH', pet.formattedDateOfBirth),
               const SizedBox(height: 12),
-              _detailField('WEIGHT', pet.weight),
+              _detailField('WEIGHT', pet.formattedWeight),
 
               const SizedBox(height: 18),
               const Text(
@@ -198,7 +223,6 @@ Widget _recordCard(
                   );
                 },
               ),
-
               const SizedBox(height: 10),
 
               _recordCard(
@@ -214,7 +238,6 @@ Widget _recordCard(
                   );
                 },
               ),
-
               const SizedBox(height: 10),
 
               _recordCard(

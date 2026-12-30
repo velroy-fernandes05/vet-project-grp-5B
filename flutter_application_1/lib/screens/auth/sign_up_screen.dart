@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/app_colors.dart';
+import '../../services/auth_service.dart';
+import '../clinic/clinic_navigation_screen.dart';
+import '../home/home_dashboard_screen.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
 
   @override
-  State<SignUpScreen> createState() =>
-      _SignUpScreenState();
+  State<SignUpScreen> createState() => _SignUpScreenState();
 }
 
 class _SignUpScreenState extends State<SignUpScreen> {
@@ -14,9 +17,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _authService = AuthService();
 
   String? _selectedRole;
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -37,9 +42,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
               const SizedBox(height: 12),
-
               const Text(
                 'GET STARTED',
                 style: TextStyle(
@@ -49,9 +52,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   letterSpacing: 0.5,
                 ),
               ),
-
               const SizedBox(height: 8),
-
               const Text(
                 'Create your account',
                 style: TextStyle(
@@ -60,9 +61,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-
               const SizedBox(height: 5),
-
               const Text(
                 'A few details to get started.',
                 style: TextStyle(
@@ -70,10 +69,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   fontSize: 11,
                 ),
               ),
-
               const SizedBox(height: 22),
 
-              // Account type
               const Text(
                 'CHOOSE ACCOUNT TYPE',
                 style: TextStyle(
@@ -83,40 +80,31 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   letterSpacing: 0.4,
                 ),
               ),
-
               const SizedBox(height: 9),
 
               _roleCard(
                 title: 'Pet owner',
-                description:
-                    'Manage pets, appointments and reports',
-                role: 'Pet owner',
+                description: 'Manage pets, appointments and reports',
+                role: 'pet_owner',
                 icon: Icons.pets_rounded,
               ),
-
               const SizedBox(height: 9),
-
               _roleCard(
                 title: 'Veterinary business',
-                description:
-                    'Manage clinic and appointment requests',
-                role: 'Veterinary business',
+                description: 'Manage clinic and appointment requests',
+                role: 'clinic_owner',
                 icon: Icons.local_hospital_outlined,
               ),
-
               const SizedBox(height: 9),
 
-              // Full name
               _field(
                 label: 'FULL NAME',
                 hint: 'Enter your full name',
                 controller: _nameController,
                 icon: Icons.person_outline,
               ),
-
               const SizedBox(height: 9),
 
-              // Email
               _field(
                 label: 'EMAIL ADDRESS',
                 hint: 'you@example.com',
@@ -124,10 +112,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 icon: Icons.email_outlined,
                 keyboardType: TextInputType.emailAddress,
               ),
-
               const SizedBox(height: 9),
 
-              // Phone
               _field(
                 label: 'PHONE NUMBER',
                 hint: 'Enter your phone number',
@@ -136,10 +122,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 keyboardType: TextInputType.phone,
                 prefixText: '+91  ',
               ),
-
               const SizedBox(height: 9),
 
-              // Password
               _field(
                 label: 'PASSWORD',
                 hint: 'Create a password',
@@ -161,15 +145,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                 ),
               ),
-
               const SizedBox(height: 16),
 
-              // Create account
               SizedBox(
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: _createAccount,
+                  onPressed: _isLoading ? null : _createAccount,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.button,
                     foregroundColor: Colors.white,
@@ -178,21 +160,29 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text(
-                    'Create account',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          'Create account',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                 ),
               ),
-
               const SizedBox(height: 18),
 
               Center(
                 child: TextButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: _isLoading ? null : () => Navigator.pop(context),
                   child: const Text(
                     'Already have an account? Sign in',
                     style: TextStyle(
@@ -217,36 +207,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
     required IconData icon,
   }) {
     final selected = _selectedRole == role;
-
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedRole = role;
-        });
-      },
+      onTap: () => setState(() => _selectedRole = role),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: selected
-              ? AppColors.welcomePanel
-              : Colors.white,
+          color: selected ? AppColors.welcomePanel : Colors.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected
-                ? AppColors.button
-                : const Color(0xFFE7EAE5),
+            color: selected ? AppColors.button : const Color(0xFFE7EAE5),
             width: selected ? 1.5 : 1,
           ),
         ),
         child: Row(
           children: [
-            Icon(
-              icon,
-              color: AppColors.button,
-              size: 23,
-            ),
+            Icon(icon, color: AppColors.button, size: 23),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -281,12 +258,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
               ),
             ),
             Icon(
-              selected
-                  ? Icons.check_circle
-                  : Icons.circle_outlined,
-              color: selected
-                  ? AppColors.button
-                  : AppColors.secondaryText,
+              selected ? Icons.check_circle : Icons.circle_outlined,
+              color: selected ? AppColors.button : AppColors.secondaryText,
             ),
           ],
         ),
@@ -333,11 +306,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 color: AppColors.secondaryText,
                 fontSize: 12,
               ),
-              prefixIcon: Icon(
-                icon,
-                size: 18,
-                color: AppColors.secondaryText,
-              ),
+              prefixIcon: Icon(icon, size: 18, color: AppColors.secondaryText),
               prefixText: prefixText,
               suffixIcon: suffix,
               filled: true,
@@ -348,21 +317,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFE7EAE5),
-                ),
+                borderSide: const BorderSide(color: Color(0xFFE7EAE5)),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFE7EAE5),
-                ),
+                borderSide: const BorderSide(color: Color(0xFFE7EAE5)),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: AppColors.button,
-                ),
+                borderSide: const BorderSide(color: AppColors.button),
               ),
             ),
           ),
@@ -371,7 +334,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     );
   }
 
-  void _createAccount() {
+  Future<void> _createAccount() async {
     if (_selectedRole == null ||
         _nameController.text.trim().isEmpty ||
         _emailController.text.trim().isEmpty ||
@@ -385,13 +348,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
       return;
     }
 
-    if (!RegExp(
-      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-    ).hasMatch(_emailController.text.trim())) {
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+        .hasMatch(_emailController.text.trim())) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid email address.'),
-        ),
+        const SnackBar(content: Text('Please enter a valid email address.')),
       );
       return;
     }
@@ -405,12 +365,55 @@ class _SignUpScreenState extends State<SignUpScreen> {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Registration details validated for $_selectedRole. Backend registration is next.',
+    setState(() => _isLoading = true);
+    try {
+      final phoneRaw = _phoneController.text.trim();
+      final formattedPhone =
+          phoneRaw.startsWith('+') ? phoneRaw : '+91 $phoneRaw';
+
+      final res = await _authService.signUp(
+        role: _selectedRole!,
+        fullName: _nameController.text.trim(),
+        email: _emailController.text.trim(),
+        phone: formattedPhone,
+        password: _passwordController.text,
+      );
+
+      if (!mounted) return;
+
+      if (res.session == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Account created! Please check your email to confirm, then sign in.',
+            ),
+          ),
+        );
+        Navigator.pop(context);
+        return;
+      }
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (_) => _selectedRole == 'clinic_owner'
+              ? const ClinicNavigationScreen()
+              : const HomeDashboardScreen(),
         ),
-      ),
-    );
+        (route) => false,
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Registration failed. Please try again.')),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 }

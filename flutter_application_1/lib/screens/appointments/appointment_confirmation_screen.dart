@@ -1,22 +1,14 @@
-import '../pets/add_pet_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/app_colors.dart';
-
+import '../../models/appointment.dart';
 import '../home/home_dashboard_screen.dart';
 
-
 class AppointmentConfirmationScreen extends StatelessWidget {
-  final String selectedDate;
-  final String selectedTime;
-  final String reason;
-  final Pet pet;
+  final Appointment appointment;
 
   const AppointmentConfirmationScreen({
     super.key,
-    required this.selectedDate,
-    required this.selectedTime,
-    required this.reason,
-    required this.pet,
+    required this.appointment,
   });
 
   Widget _bookingCard(String title, String value) {
@@ -25,9 +17,7 @@ class AppointmentConfirmationScreen extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(
-          color: const Color(0xFFE7EAE5),
-        ),
+        border: Border.all(color: const Color(0xFFE7EAE5)),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -44,10 +34,7 @@ class AppointmentConfirmationScreen extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             value,
-            style: const TextStyle(
-              color: Color(0xFF89948D),
-              fontSize: 11,
-            ),
+            style: const TextStyle(color: Color(0xFF89948D), fontSize: 11),
           ),
         ],
       ),
@@ -57,9 +44,7 @@ class AppointmentConfirmationScreen extends StatelessWidget {
   void _goToHome(BuildContext context) {
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(
-        builder: (context) => const HomeDashboardScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const HomeDashboardScreen()),
       (route) => false,
     );
   }
@@ -70,13 +55,10 @@ class AppointmentConfirmationScreen extends StatelessWidget {
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            24, 20, 24, 20,
-          ),
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Confirmation panel
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
@@ -84,27 +66,29 @@ class AppointmentConfirmationScreen extends StatelessWidget {
                   color: AppColors.welcomePanel,
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.check_circle_outline,
                       color: AppColors.button,
                       size: 36,
                     ),
-                    SizedBox(height: 10),
+                    const SizedBox(height: 10),
                     Text(
-                      'Appointment requested',
-                      style: TextStyle(
+                      appointment.status == 'Accepted'
+                          ? 'Appointment confirmed'
+                          : 'Appointment requested',
+                      style: const TextStyle(
                         color: Color(0xFF26352D),
                         fontSize: 19,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    SizedBox(height: 7),
+                    const SizedBox(height: 7),
                     Text(
-                      'Your request has been sent to the clinic.',
-                      style: TextStyle(
+                      'Status: ${appointment.status}',
+                      style: const TextStyle(
                         color: AppColors.secondaryText,
                         fontSize: 11,
                       ),
@@ -112,9 +96,7 @@ class AppointmentConfirmationScreen extends StatelessWidget {
                   ],
                 ),
               ),
-
               const SizedBox(height: 18),
-
               const Text(
                 'YOUR BOOKING',
                 style: TextStyle(
@@ -123,9 +105,7 @@ class AppointmentConfirmationScreen extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-
               const SizedBox(height: 4),
-
               const Text(
                 'Appointment details',
                 style: TextStyle(
@@ -134,48 +114,31 @@ class AppointmentConfirmationScreen extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-
               const SizedBox(height: 4),
-
               const Text(
                 'The clinic will notify you when it responds.',
-                style: TextStyle(
-                  color: AppColors.secondaryText,
-                  fontSize: 11,
-                ),
+                style: TextStyle(color: AppColors.secondaryText, fontSize: 11),
               ),
-
               const SizedBox(height: 16),
 
               _bookingCard(
-                'Greenwood Animal Clinic',
-                'Veterinary clinic · Margao, Goa',
+                appointment.clinicName ?? 'Veterinary clinic',
+                'Veterinary clinic · ${appointment.clinicAddress ?? 'Nearby'}',
               ),
-
               const SizedBox(height: 10),
-
               _bookingCard(
                 'Date & time',
-                '$selectedDate · $selectedTime',
+                '${appointment.formattedDate} · ${appointment.formattedTime}',
               ),
-
               const SizedBox(height: 10),
-
               _bookingCard(
                 'Pet',
-                '${pet.name} · ${pet.breed}',
+                '${appointment.petName ?? 'Pet'}${appointment.petBreed?.isNotEmpty == true ? ' · ${appointment.petBreed}' : ''}',
               ),
-
               const SizedBox(height: 10),
-
-              _bookingCard(
-                'Visit reason',
-                reason,
-              ),
-
+              _bookingCard('Visit reason', appointment.reason),
               const SizedBox(height: 20),
 
-              // Back to home button
               SizedBox(
                 width: double.infinity,
                 height: 46,
@@ -191,31 +154,22 @@ class AppointmentConfirmationScreen extends StatelessWidget {
                   ),
                   child: const Text(
                     'Back to home',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
-
               const SizedBox(height: 10),
-
               const Center(
                 child: Text(
                   'Thank you for taking care of your pet!',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Color(0xFF89948D),
-                    fontSize: 10,
-                  ),
+                  style: TextStyle(color: Color(0xFF89948D), fontSize: 10),
                 ),
               ),
             ],
           ),
         ),
       ),
-      
     );
   }
 }

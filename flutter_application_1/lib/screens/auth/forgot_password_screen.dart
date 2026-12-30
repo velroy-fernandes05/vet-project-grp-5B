@@ -1,20 +1,22 @@
-
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/app_colors.dart';
+import '../../services/auth_service.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
 
   @override
-  State<ForgotPasswordScreen> createState() =>
-      _ForgotPasswordScreenState();
+  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _emailController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  final _authService = AuthService();
 
   bool _submitted = false;
+  bool _sending = false;
 
   @override
   void dispose() {
@@ -22,20 +24,34 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  void _sendResetLink() {
+  Future<void> _sendResetLink() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() {
-      _submitted = true;
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Email validated! Password reset service will be connected later.',
+    setState(() => _sending = true);
+    try {
+      await _authService.sendPasswordReset(_emailController.text.trim());
+      if (!mounted) return;
+      setState(() => _submitted = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Password reset link sent to ${_emailController.text.trim()}.',
+          ),
         ),
-      ),
-    );
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not send reset link.')),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   InputDecoration _inputDecoration() {
@@ -66,10 +82,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: AppColors.button,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: AppColors.button, width: 1.5),
       ),
     );
   }
@@ -81,10 +94,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24,
-              vertical: 24,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 450),
               child: Form(
@@ -102,17 +112,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 25),
-
                     const Icon(
                       Icons.pets_rounded,
                       color: AppColors.primary,
                       size: 46,
                     ),
-
                     const SizedBox(height: 8),
-
                     const Text(
                       'PawCare',
                       textAlign: TextAlign.center,
@@ -122,9 +128,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-
                     const SizedBox(height: 38),
-
                     Container(
                       padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
@@ -161,9 +165,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         ],
                       ),
                     ),
-
                     const SizedBox(height: 32),
-
                     const Text(
                       'Email Address',
                       style: TextStyle(
@@ -172,36 +174,28 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         color: AppColors.primary,
                       ),
                     ),
-
                     const SizedBox(height: 10),
-
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       decoration: _inputDecoration(),
                       validator: (value) {
                         final email = value?.trim() ?? '';
-
                         if (email.isEmpty) {
                           return 'Please enter your email address.';
                         }
-
-                        if (!RegExp(
-                          r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                        ).hasMatch(email)) {
+                        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                            .hasMatch(email)) {
                           return 'Please enter a valid email address.';
                         }
-
                         return null;
                       },
                     ),
-
                     const SizedBox(height: 26),
-
                     SizedBox(
                       height: 54,
                       child: ElevatedButton(
-                        onPressed: _sendResetLink,
+                        onPressed: _sending ? null : _sendResetLink,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.button,
                           foregroundColor: AppColors.white,
@@ -210,16 +204,24 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        child: const Text(
-                          'Send Reset Link',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        child: _sending
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text(
+                                'Send Reset Link',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                       ),
                     ),
-
                     if (_submitted) ...[
                       const SizedBox(height: 18),
                       Container(
@@ -237,7 +239,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'Your email has been validated.',
+                                'Check your inbox for the password reset link.',
                                 style: TextStyle(
                                   color: AppColors.primary,
                                   fontSize: 13,
@@ -248,15 +250,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         ),
                       ),
                     ],
-
                     const SizedBox(height: 28),
-
                     TextButton.icon(
                       onPressed: () => Navigator.pop(context),
-                      icon: const Icon(
-                        Icons.arrow_back_rounded,
-                        size: 18,
-                      ),
+                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
                       label: const Text(
                         'Back to Sign In',
                         style: TextStyle(
