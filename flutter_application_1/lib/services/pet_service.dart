@@ -65,17 +65,24 @@ class PetService {
     final user = supabase.auth.currentUser;
     if (user == null) throw StateError('User not signed in');
 
+    final payload = <String, dynamic>{
+      'name': name.trim(),
+      'species': species.trim(),
+      'breed': breed.trim(),
+      'gender': gender,
+      'date_of_birth': dateOfBirth?.toIso8601String().split('T').first,
+      'weight_kg': weightKg,
+      'health_status': healthStatus,
+    };
+    if (dateOfBirth != null) {
+      var calculatedAge = DateTime.now().year - dateOfBirth.year;
+      if (calculatedAge < 0) calculatedAge = 0;
+      payload['age'] = calculatedAge;
+    }
+
     final updated = await supabase
         .from('pets')
-        .update({
-          'name': name.trim(),
-          'species': species.trim(),
-          'breed': breed.trim(),
-          'gender': gender,
-          'date_of_birth': dateOfBirth?.toIso8601String().split('T').first,
-          'weight_kg': weightKg,
-          'health_status': healthStatus,
-        })
+        .update(payload)
         .eq('id', petId)
         .eq('owner_id', user.id)
         .select()
