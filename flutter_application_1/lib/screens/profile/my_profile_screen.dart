@@ -1,35 +1,35 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/app_colors.dart';
-
+import '../../services/auth_service.dart';
 import '../../widgets/owner_bottom_navigation.dart';
-
+import '../auth/sign_in_screen.dart';
 import '../notification/notification_settings_screen.dart';
-import '../support/help_support_screen.dart';
 import '../pets/my_pets_screen.dart';
-
+import '../support/help_support_screen.dart';
 
 class MyProfileScreen extends StatefulWidget {
   const MyProfileScreen({super.key});
 
   @override
-  State<MyProfileScreen> createState() =>
-      _MyProfileScreenState();
+  State<MyProfileScreen> createState() => _MyProfileScreenState();
 }
 
 class _MyProfileScreenState extends State<MyProfileScreen> {
-  final nameController =
-      TextEditingController(text: 'Alex Morgan');
+  final _authService = AuthService();
 
-  final emailController =
-      TextEditingController(text: 'alex.morgan@email.com');
+  final nameController = TextEditingController();
+  final emailController = TextEditingController();
+  final phoneController = TextEditingController();
+  final locationController = TextEditingController();
 
-  final phoneController =
-      TextEditingController(text: '+91 98765 43210');
-
-  final locationController =
-      TextEditingController(text: 'Margao, Goa');
-
+  bool _loading = true;
   bool isEditing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
 
   @override
   void dispose() {
@@ -40,12 +40,63 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     super.dispose();
   }
 
+  Future<void> _loadProfile() async {
+    setState(() => _loading = true);
+    try {
+      final profile = await _authService.getCurrentProfile();
+      if (!mounted) return;
+      if (profile != null) {
+        nameController.text = profile.fullName;
+        emailController.text = profile.email;
+        phoneController.text = profile.phone ?? '';
+        locationController.text = profile.location ?? '';
+      }
+      setState(() => _loading = false);
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
+  Future<void> _toggleEditOrSave() async {
+    if (!isEditing) {
+      setState(() => isEditing = true);
+      return;
+    }
+
+    try {
+      await _authService.updateProfile(
+        fullName: nameController.text,
+        phone: phoneController.text,
+        location: locationController.text,
+      );
+      if (!mounted) return;
+      setState(() => isEditing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile saved!')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not update profile.')),
+      );
+    }
+  }
+
+  Future<void> _signOut() async {
+    await _authService.signOut();
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const SignInScreen()),
+      (route) => false,
+    );
+  }
 
   Widget _profileField({
     required String label,
     required TextEditingController controller,
     TextInputType keyboardType = TextInputType.text,
+    bool editable = true,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,19 +113,14 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
         Container(
           decoration: BoxDecoration(
             color: Colors.white,
-            border: Border.all(
-              color: const Color(0xFFE7EAE5),
-            ),
+            border: Border.all(color: const Color(0xFFE7EAE5)),
             borderRadius: BorderRadius.circular(10),
           ),
           child: TextField(
             controller: controller,
-            readOnly: !isEditing,
+            readOnly: !isEditing || !editable,
             keyboardType: keyboardType,
-            style: const TextStyle(
-              color: Color(0xFF26352D),
-              fontSize: 12,
-            ),
+            style: const TextStyle(color: Color(0xFF26352D), fontSize: 12),
             decoration: const InputDecoration(
               border: InputBorder.none,
               contentPadding: EdgeInsets.symmetric(
@@ -99,12 +145,11 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       borderRadius: BorderRadius.circular(14),
       child: Container(
         width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 9),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: Colors.white,
-          border: Border.all(
-            color: const Color(0xFFE7EAE5),
-          ),
+          border: Border.all(color: const Color(0xFFE7EAE5)),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
@@ -132,11 +177,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                 ],
               ),
             ),
-            Icon(
-              icon,
-              size: 18,
-              color: const Color(0xFF89948D),
-            ),
+            Icon(icon, size: 18, color: const Color(0xFF89948D)),
           ],
         ),
       ),
@@ -147,15 +188,13 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  24, 12, 24, 16,
-                ),
+        child: _loading
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
+              )
+            : SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -167,9 +206,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-
                     const SizedBox(height: 4),
-
                     const Text(
                       'My profile',
                       style: TextStyle(
@@ -178,17 +215,11 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-
                     const SizedBox(height: 4),
-
                     const Text(
                       'Manage your personal information.',
-                      style: TextStyle(
-                        color: Color(0xFF89948D),
-                        fontSize: 11,
-                      ),
+                      style: TextStyle(color: Color(0xFF89948D), fontSize: 11),
                     ),
-
                     const SizedBox(height: 15),
 
                     Container(
@@ -196,26 +227,23 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        border: Border.all(
-                          color: const Color(0xFFE7EAE5),
-                        ),
+                        border: Border.all(color: const Color(0xFFE7EAE5)),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            nameController.text,
+                            nameController.text.isEmpty
+                                ? 'Pet Owner'
+                                : nameController.text,
                             style: const TextStyle(
                               color: Color(0xFF26352D),
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-
                           const SizedBox(height: 5),
-
                           const Text(
                             'Pet owner',
                             style: TextStyle(
@@ -223,15 +251,9 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                               fontSize: 11,
                             ),
                           ),
-
                           const SizedBox(height: 5),
-
                           GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                isEditing = !isEditing;
-                              });
-                            },
+                            onTap: _toggleEditOrSave,
                             child: Text(
                               isEditing ? 'DONE' : 'EDIT PROFILE',
                               style: const TextStyle(
@@ -244,16 +266,22 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                         ],
                       ),
                     ),
-
                     const SizedBox(height: 14),
+
+                    if (isEditing) ...[
+                      _profileField(
+                        label: 'FULL NAME',
+                        controller: nameController,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
 
                     _profileField(
                       label: 'EMAIL ADDRESS',
                       controller: emailController,
-                      keyboardType:
-                          TextInputType.emailAddress,
+                      keyboardType: TextInputType.emailAddress,
+                      editable: false,
                     ),
-
                     const SizedBox(height: 12),
 
                     _profileField(
@@ -261,17 +289,14 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                       controller: phoneController,
                       keyboardType: TextInputType.phone,
                     ),
-
                     const SizedBox(height: 12),
 
                     _profileField(
                       label: 'LOCATION',
                       controller: locationController,
                     ),
-
                     const SizedBox(height: 14),
 
-                    // My Pets
                     _settingsCard(
                       title: 'My Pets',
                       subtitle: 'Manage your pet profiles',
@@ -285,8 +310,6 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                         );
                       },
                     ),
-
-                    // Notifications
                     _settingsCard(
                       title: 'Notifications',
                       subtitle: 'Manage your notification preferences',
@@ -295,13 +318,12 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const NotificationSettingsScreen(),
+                            builder: (_) =>
+                                const NotificationSettingsScreen(),
                           ),
                         );
                       },
                     ),
-
-                    // Help & Support
                     _settingsCard(
                       title: 'Help & Support',
                       subtitle: 'Get help with PawCare',
@@ -315,16 +337,17 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                         );
                       },
                     ),
+                    _settingsCard(
+                      title: 'Sign Out',
+                      subtitle: 'Log out of your PawCare account',
+                      icon: Icons.logout,
+                      onTap: _signOut,
+                    ),
                   ],
                 ),
               ),
-            ),
-          ],
-        ),
       ),
-      bottomNavigationBar: const OwnerBottomNavigation(
-        currentIndex: 4,
-      ),
+      bottomNavigationBar: const OwnerBottomNavigation(currentIndex: 4),
     );
   }
 }

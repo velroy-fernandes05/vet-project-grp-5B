@@ -1,9 +1,11 @@
-import '../home/home_dashboard_screen.dart';
 import 'package:material_ui/material_ui.dart';
-import 'sign_up_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/app_colors.dart';
+import '../../services/auth_service.dart';
 import '../clinic/clinic_navigation_screen.dart';
+import '../home/home_dashboard_screen.dart';
 import 'forgot_password_screen.dart';
+import 'sign_up_screen.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -15,10 +17,11 @@ class SignInScreen extends StatefulWidget {
 class _SignInScreenState extends State<SignInScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _authService = AuthService();
 
   String selectedRole = 'Pet Owner';
-
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -43,17 +46,13 @@ class _SignInScreenState extends State<SignInScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // App branding
                   const SizedBox(height: 12),
-
                   const Icon(
                     Icons.pets_rounded,
                     color: AppColors.primary,
                     size: 42,
                   ),
-
                   const SizedBox(height: 8),
-
                   const Text(
                     'PawCare',
                     textAlign: TextAlign.center,
@@ -63,10 +62,8 @@ class _SignInScreenState extends State<SignInScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-
                   const SizedBox(height: 30),
 
-                  // Welcome panel
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
@@ -99,7 +96,6 @@ class _SignInScreenState extends State<SignInScreen> {
                   ),
 
                   const SizedBox(height: 30),
-
                   const Text(
                     'Sign In',
                     style: TextStyle(
@@ -108,9 +104,7 @@ class _SignInScreenState extends State<SignInScreen> {
                       color: AppColors.primary,
                     ),
                   ),
-
                   const SizedBox(height: 8),
-
                   const Text(
                     'Enter your details to access your account.',
                     style: TextStyle(
@@ -118,7 +112,7 @@ class _SignInScreenState extends State<SignInScreen> {
                       color: AppColors.secondaryText,
                     ),
                   ),
-
+                  const SizedBox(height: 14),
                   const Text(
                     'I am signing in as',
                     style: TextStyle(
@@ -127,7 +121,6 @@ class _SignInScreenState extends State<SignInScreen> {
                       color: AppColors.primary,
                     ),
                   ),
-
                   const SizedBox(height: 10),
 
                   Row(
@@ -136,7 +129,7 @@ class _SignInScreenState extends State<SignInScreen> {
                         child: ChoiceChip(
                           label: const Text('Pet Owner'),
                           selected: selectedRole == 'Pet Owner',
-                          onSelected: (selected) {
+                          onSelected: (_) {
                             setState(() {
                               selectedRole = 'Pet Owner';
                             });
@@ -148,7 +141,7 @@ class _SignInScreenState extends State<SignInScreen> {
                         child: ChoiceChip(
                           label: const Text('Clinic Owner'),
                           selected: selectedRole == 'Clinic Owner',
-                          onSelected: (selected) {
+                          onSelected: (_) {
                             setState(() {
                               selectedRole = 'Clinic Owner';
                             });
@@ -158,11 +151,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     ],
                   ),
 
-                  const SizedBox(height: 20),
-
                   const SizedBox(height: 24),
-
-                  // Email label
                   const Text(
                     'Email Address',
                     style: TextStyle(
@@ -171,9 +160,7 @@ class _SignInScreenState extends State<SignInScreen> {
                       color: AppColors.primary,
                     ),
                   ),
-
                   const SizedBox(height: 9),
-
                   TextField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
@@ -184,8 +171,6 @@ class _SignInScreenState extends State<SignInScreen> {
                   ),
 
                   const SizedBox(height: 20),
-
-                  // Password label
                   const Text(
                     'Password',
                     style: TextStyle(
@@ -194,9 +179,7 @@ class _SignInScreenState extends State<SignInScreen> {
                       color: AppColors.primary,
                     ),
                   ),
-
                   const SizedBox(height: 9),
-
                   TextField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
@@ -221,18 +204,20 @@ class _SignInScreenState extends State<SignInScreen> {
                   ),
 
                   const SizedBox(height: 12),
-
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const ForgotPasswordScreen(),
-                          ),
-                        );
-                      },
+                      onPressed: _isLoading
+                          ? null
+                          : () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      const ForgotPasswordScreen(),
+                                ),
+                              );
+                            },
                       child: const Text(
                         'Forgot Password?',
                         style: TextStyle(
@@ -244,12 +229,10 @@ class _SignInScreenState extends State<SignInScreen> {
                   ),
 
                   const SizedBox(height: 16),
-
-                  // Sign in button
                   SizedBox(
                     height: 54,
                     child: ElevatedButton(
-                      onPressed: _signIn,
+                      onPressed: _isLoading ? null : _signIn,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.button,
                         foregroundColor: AppColors.white,
@@ -258,19 +241,26 @@ class _SignInScreenState extends State<SignInScreen> {
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      child: const Text(
-                        'Sign In',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Sign In',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                     ),
                   ),
 
                   const SizedBox(height: 26),
-
-                  // Create account section
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -279,9 +269,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     decoration: BoxDecoration(
                       color: AppColors.white,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppColors.border,
-                      ),
+                      border: Border.all(color: AppColors.border),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -296,20 +284,22 @@ class _SignInScreenState extends State<SignInScreen> {
                           ),
                         ),
                         TextButton(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const SignUpScreen(),
-                                ),
-                              );
-                            },
-                            child: const Text('Create Account'),
+                          onPressed: _isLoading
+                              ? null
+                              : () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          const SignUpScreen(),
+                                    ),
+                                  );
+                                },
+                          child: const Text('Create Account'),
                         ),
                       ],
                     ),
                   ),
-
                   const SizedBox(height: 20),
                 ],
               ),
@@ -343,15 +333,11 @@ class _SignInScreenState extends State<SignInScreen> {
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: AppColors.border,
-        ),
+        borderSide: const BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: AppColors.border,
-        ),
+        borderSide: const BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -363,8 +349,7 @@ class _SignInScreenState extends State<SignInScreen> {
     );
   }
 
-  
-  void _signIn() {
+  Future<void> _signIn() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
 
@@ -377,21 +362,47 @@ class _SignInScreenState extends State<SignInScreen> {
       return;
     }
 
-    if (selectedRole == 'Clinic Owner') {
+    setState(() => _isLoading = true);
+    try {
+      final profile = await _authService.signIn(
+        email: email,
+        password: password,
+      );
+
+      if (!mounted || profile == null) return;
+
+      final expectedRole =
+          selectedRole == 'Clinic Owner' ? 'clinic_owner' : 'pet_owner';
+      if (profile.role != expectedRole) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Signed in! Opening your ${profile.isClinicOwner ? 'Clinic Owner' : 'Pet Owner'} workspace.',
+            ),
+          ),
+        );
+      }
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) => const ClinicNavigationScreen(),        
+          builder: (context) => profile.isClinicOwner
+              ? const ClinicNavigationScreen()
+              : const HomeDashboardScreen(),
         ),
       );
-    } else {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const HomeDashboardScreen(),
-        ),
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
       );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in failed. Please try again.')),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
-
 }
